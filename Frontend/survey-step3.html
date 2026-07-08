@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Step 3: Lifestyle Information - CliHealth</title>
+
+    <!-- Guard: only logged-in users can access the survey -->
+    <script>
+        if (localStorage.getItem('isLoggedIn') !== 'true') {
+            window.location.replace('/login');
+        }
+    </script>
+
+    <!-- Professional Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* CSS Variables */
+        :root {
+            --primary-color: #2b704d;
+            --primary-hover: #1f5439;
+            --primary-light: #e0f2e9;
+            --bg-color: #f9fafb;
+            --surface-color: #ffffff;
+            --text-main: #111827;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+            --input-bg: #f3f4f6;
+            --error-color: #dc2626; /* Professional Red for errors */
+            --font-family: 'Inter', sans-serif;
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 3rem 1rem;
+            line-height: 1.5;
+        }
+
+        /* Animations */
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Header & Progress Bar */
+        .survey-header {
+            text-align: center;
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 2rem;
+            animation: slideUpFade 0.6s ease-out;
+        }
+
+        .survey-header h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+            letter-spacing: -0.02em;
+        }
+
+        .survey-header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background-color: #e5e7eb;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 100%; /* Step 3 of 3 - Full */
+            border-radius: 999px;
+            transition: width 1s ease-in-out;
+        }
+
+        /* Survey Card */
+        .survey-card {
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 600px;
+            padding: 2.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.02);
+            animation: slideUpFade 0.6s ease-out 0.1s both;
+        }
+
+        .survey-card h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .form-group {
+            margin-bottom: 2rem;
+        }
+
+        .form-group label.section-label,
+        .form-group label[for="sleepHours"] {
+            display: block;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-main);
+        }
+
+        /* Modern Input styling for Sleep Hours */
+        .form-control {
+            width: 100%;
+            padding: 0.85rem 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: var(--font-family);
+            background-color: var(--surface-color);
+            color: var(--text-main);
+            transition: var(--transition);
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(43, 112, 77, 0.1);
+        }
+
+        /* Modern Choice Cards */
+        .choice-grid {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .choice-grid-3 { grid-template-columns: repeat(3, 1fr); }
+        .choice-grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+        .choice-card {
+            position: relative;
+            display: block;
+            cursor: pointer;
+        }
+
+        .choice-card input {
+            position: absolute;
+            opacity: 0;
+            width: 1px; /* Modified to allow focus but stay hidden */
+            height: 1px;
+            clip: rect(0,0,0,0);
+        }
+
+        .choice-content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem 0.5rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: var(--surface-color);
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            transition: var(--transition);
+            text-align: center;
+        }
+
+        .choice-card:hover .choice-content {
+            border-color: #d1d5db;
+            background-color: var(--input-bg);
+        }
+
+        /* Checked State */
+        .choice-card input:checked + .choice-content {
+            border-color: var(--primary-color);
+            background-color: var(--primary-light);
+            color: var(--primary-color);
+            box-shadow: 0 0 0 1px var(--primary-color);
+        }
+
+        /* Validation Error Styling */
+        .error-message {
+            color: var(--error-color);
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-top: 0.5rem;
+            display: none; /* Hidden by default */
+        }
+
+        .has-error .choice-content {
+            border-color: var(--error-color);
+            background-color: #fef2f2;
+        }
+
+        .has-error .form-control {
+            border-color: var(--error-color);
+            background-color: #fef2f2;
+        }
+
+        /* Buttons Layout */
+        .btn-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 2.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .btn {
+            border-radius: 8px;
+            padding: 0.85rem 2rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-outline:hover {
+            background-color: var(--input-bg);
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(43, 112, 77, 0.2);
+        }
+
+        @media (max-width: 640px) {
+            .survey-card { padding: 1.5rem; }
+            .choice-grid-3 { grid-template-columns: 1fr; }
+            .choice-grid-4 { grid-template-columns: repeat(2, 1fr); }
+            .btn-container { flex-direction: column-reverse; gap: 1rem; }
+            .btn { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="survey-header">
+        <h1>Complete Your Profile</h1>
+        <p>Step 3 of 3</p>
+        <div class="progress-container">
+            <div class="progress-bar"></div>
+        </div>
+    </div>
+
+    <div class="survey-card">
+        <h2>Lifestyle Information</h2>
+        
+        <!-- We use novalidate so our custom professional JS handles the errors -->
+        <form id="step3Form" novalidate>
+            
+            <!-- Activity Level (Radio) -->
+            <div class="form-group" id="activityGroup">
+                <label class="section-label">Activity Level</label>
+                <div class="choice-grid choice-grid-3">
+                    <label class="choice-card">
+                        <input type="radio" name="activity" value="low">
+                        <div class="choice-content">Low</div>
+                    </label>
+                    <label class="choice-card">
+                        <input type="radio" name="activity" value="medium">
+                        <div class="choice-content">Medium</div>
+                    </label>
+                    <label class="choice-card">
+                        <input type="radio" name="activity" value="high">
+                        <div class="choice-content">High</div>
+                    </label>
+                </div>
+                <div class="error-message" id="activityError">Please select an activity level.</div>
+            </div>
+
+            <!-- Exercise Frequency (Radio) -->
+            <div class="form-group" id="exerciseGroup">
+                <label class="section-label">Exercise Frequency</label>
+                <div class="choice-grid choice-grid-4">
+                    <label class="choice-card">
+                        <input type="radio" name="exercise" value="none">
+                        <div class="choice-content">None</div>
+                    </label>
+                    <label class="choice-card">
+                        <input type="radio" name="exercise" value="low">
+                        <div class="choice-content">Low</div>
+                    </label>
+                    <label class="choice-card">
+                        <input type="radio" name="exercise" value="medium">
+                        <div class="choice-content">Medium</div>
+                    </label>
+                    <label class="choice-card">
+                        <input type="radio" name="exercise" value="high">
+                        <div class="choice-content">High</div>
+                    </label>
+                </div>
+                <div class="error-message" id="exerciseError">Please select your exercise frequency.</div>
+            </div>
+
+            <!-- Sleep Hours Input -->
+            <div class="form-group" id="sleepGroup">
+                <label for="sleepHours">Sleep Hours (per day)</label>
+                <input type="number" id="sleepHours" name="sleepHours" class="form-control" placeholder="7" min="0" max="24" step="0.5">
+                <div class="error-message" id="sleepError">Please enter a valid number between 0 and 24.</div>
+            </div>
+
+            <div class="btn-container">
+                <button type="button" class="btn btn-outline" onclick="window.location.href='/survey-step2'">
+                    Back
+                </button>
+                
+                <button type="submit" class="btn btn-primary">
+                    Complete
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                    </svg>
+                </button>
+            </div>
+            <div class="error-message" id="submitError" style="text-align: center; margin-top: 1rem;">
+                Something went wrong saving your profile. Please try again.
+            </div>
+        </form>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const form = document.getElementById('step3Form');
+            const sleepInput = document.getElementById('sleepHours');
+
+            // --- Real-time validation for sleep hours ---
+            // This physically prevents the user from leaving a number > 24 or < 0 in the box
+            sleepInput.addEventListener('input', function() {
+                let val = parseFloat(this.value);
+                if (val > 24) this.value = 24;
+                if (val < 0) this.value = 0;
+            });
+
+            // --- Form Submission Validation ---
+            form.addEventListener('submit', (e) => {
+                e.preventDefault(); 
+                
+                let isValid = true;
+
+                // Validate Activity
+                const activityGroup = document.getElementById('activityGroup');
+                const activitySelected = document.querySelector('input[name="activity"]:checked');
+                if (!activitySelected) {
+                    activityGroup.classList.add('has-error');
+                    document.getElementById('activityError').style.display = 'block';
+                    isValid = false;
+                } else {
+                    activityGroup.classList.remove('has-error');
+                    document.getElementById('activityError').style.display = 'none';
+                }
+
+                // Validate Exercise
+                const exerciseGroup = document.getElementById('exerciseGroup');
+                const exerciseSelected = document.querySelector('input[name="exercise"]:checked');
+                if (!exerciseSelected) {
+                    exerciseGroup.classList.add('has-error');
+                    document.getElementById('exerciseError').style.display = 'block';
+                    isValid = false;
+                } else {
+                    exerciseGroup.classList.remove('has-error');
+                    document.getElementById('exerciseError').style.display = 'none';
+                }
+
+                // Validate Sleep Hours
+                const sleepGroup = document.getElementById('sleepGroup');
+                const sleepValue = parseFloat(sleepInput.value);
+                if (isNaN(sleepValue) || sleepValue < 0 || sleepValue > 24 || sleepInput.value.trim() === "") {
+                    sleepGroup.classList.add('has-error');
+                    document.getElementById('sleepError').style.display = 'block';
+                    isValid = false;
+                } else {
+                    sleepGroup.classList.remove('has-error');
+                    document.getElementById('sleepError').style.display = 'none';
+                }
+
+                // If everything is valid, save the full profile to the backend
+                if (isValid) {
+                    const btn = form.querySelector('.btn-primary');
+                    const submitError = document.getElementById('submitError');
+                    submitError.style.display = 'none';
+                    btn.disabled = true;
+                    btn.innerHTML = 'Finishing...';
+                    btn.style.opacity = '0.8';
+
+                    const draft = JSON.parse(sessionStorage.getItem('clihealth_survey_draft') || '{}');
+                    const userId = localStorage.getItem('user_id');
+
+                    const payload = {
+                        user_id: userId,
+                        name: draft.name || null,
+                        dob: draft.dob || null,
+                        gender: draft.gender || null,
+                        photo: draft.photo || null,
+                        smoking: draft.smoking || null,
+                        conditions: draft.conditions || '',
+                        activity: activitySelected.value,
+                        exercise: exerciseSelected.value,
+                        sleepHours: sleepValue
+                    };
+
+                    fetch('/save_profile', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    })
+                    .then(res => res.json().then(data => ({ ok: res.ok, data })))
+                    .then(({ ok, data }) => {
+                        if (!ok || data.status !== 'profile_saved') {
+                            throw new Error(data.error || 'Could not save your profile.');
+                        }
+                        sessionStorage.removeItem('clihealth_survey_draft');
+                        if (draft.name) localStorage.setItem('user_name', draft.name);
+                        window.location.href = '/home';
+                    })
+                    .catch(() => {
+                        submitError.style.display = 'block';
+                        btn.disabled = false;
+                        btn.style.opacity = '1';
+                        btn.innerHTML = 'Complete';
+                    });
+                }
+            });
+
+            // Clear red error borders automatically when user clicks an option
+            document.querySelectorAll('input[name="activity"]').forEach(input => {
+                input.addEventListener('change', () => {
+                    document.getElementById('activityGroup').classList.remove('has-error');
+                    document.getElementById('activityError').style.display = 'none';
+                });
+            });
+
+            document.querySelectorAll('input[name="exercise"]').forEach(input => {
+                input.addEventListener('change', () => {
+                    document.getElementById('exerciseGroup').classList.remove('has-error');
+                    document.getElementById('exerciseError').style.display = 'none';
+                });
+            });
+
+            sleepInput.addEventListener('input', () => {
+                document.getElementById('sleepGroup').classList.remove('has-error');
+                document.getElementById('sleepError').style.display = 'none';
+            });
+        });
+    </script>
+</body>
+</html>

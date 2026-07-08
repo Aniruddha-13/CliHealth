@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - CliHealth</title>
+    
+    <!-- Redirect to public landing page if user is NOT logged in -->
+    <script>
+        if (localStorage.getItem('isLoggedIn') !== 'true') {
+            window.location.replace('/');
+        }
+    </script>
+
+    <!-- Professional Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js for Professional Data Visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* CSS Variables */
+        :root {
+            --primary-color: #2b704d;
+            --primary-hover: #1f5439;
+            --bg-color: #f9fafb;
+            --surface-color: #ffffff;
+            --text-main: #111827;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+            --accent-light: #e0f2e9;
+            --font-family: 'Inter', sans-serif;
+            --transition: all 0.3s ease;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            overflow-x: hidden;
+            padding-top: 76px; /* Perfectly matches the new header height */
+        }
+
+        a { text-decoration: none; color: inherit; }
+        ul { list-style: none; }
+        h1, h2, h3 { font-weight: 700; letter-spacing: -0.02em; }
+
+        /* Animations */
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Navigation Bar */
+        /* Modern Grid Header Layout */
+        header {
+            position: fixed;
+            top: 0; left: 0; width: 100%;
+            height: 76px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            z-index: 1000;
+            padding: 0 2rem;
+            
+            /* CSS Grid locks the center element perfectly in place */
+            display: grid;
+            grid-template-columns: 1fr auto 1fr; 
+            align-items: center;
+            transition: var(--transition);
+        }
+
+        .logo {
+            display: flex; align-items: center; gap: 0.5rem;
+            font-weight: 700; font-size: 1.25rem;
+            color: var(--primary-color);
+            justify-self: start; /* Locks to the left */
+            cursor: pointer;
+        }
+
+        .logo img {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+        }
+
+        .nav-links {
+            display: flex; gap: 2rem; align-items: center;
+            justify-self: center; /* Locks in the absolute dead center */
+        }
+
+        /* Ensure right-side buttons lock to the right */
+        header > button, #authButtonWrapper {
+            justify-self: end;
+        }
+
+        .nav-link {
+            display: flex; align-items: center; gap: 0.5rem;
+            font-size: 0.95rem; font-weight: 500;
+            color: var(--text-muted);
+            padding: 0.5rem 1rem; border-radius: 20px;
+            transition: var(--transition);
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: var(--primary-color);
+            background-color: var(--accent-light);
+        }
+
+        .nav-link svg { width: 16px; height: 16px; }
+
+        /* Base button - transparent border added to match outline size */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.6rem 1.5rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+            border: 1px solid transparent; 
+        }
+
+        /* Lock the header buttons to an exact, unchangeable size */
+        header .btn {
+            width: 125px;
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(43, 112, 77, 0.2);
+        }
+
+        .btn-outline {
+            background-color: white;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-outline:hover {
+            background-color: #f3f4f6;
+            transform: translateY(-2px);
+        }
+
+        /* Dashboard Layout */
+        .dashboard-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .dashboard-header {
+            margin-bottom: 2rem;
+            animation: slideUpFade 0.6s ease-out;
+        }
+
+        .dashboard-header h1 {
+            font-size: 2.25rem;
+            color: var(--text-main);
+            margin-bottom: 0.25rem;
+        }
+
+        .dashboard-header p {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+        }
+
+        /* Top Metrics Grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            animation: slideUpFade 0.6s ease-out 0.1s both;
+        }
+
+        .metric-card {
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+            transition: var(--transition);
+        }
+
+        .metric-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.04);
+            border-color: #d1d5db;
+        }
+
+        .metric-title {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            margin-bottom: 0.75rem;
+            display: block;
+        }
+
+        .metric-value {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            align-items: baseline;
+            gap: 0.5rem;
+        }
+
+        .metric-subtitle {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 400;
+            display: block;
+            margin-top: 0.25rem;
+        }
+
+        /* Charts Section */
+        .charts-container {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            animation: slideUpFade 0.6s ease-out 0.2s both;
+        }
+
+        .chart-card {
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+            width: 100%;
+        }
+
+        .chart-card h2 {
+            font-size: 1.25rem;
+            margin-bottom: 1.5rem;
+            color: var(--text-main);
+        }
+
+        .canvas-container {
+            position: relative;
+            height: 260px;
+            width: 100%;
+        }
+
+        /* Bottom Sections (Recommendations & History) */
+        .content-card {
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+            animation: slideUpFade 0.6s ease-out 0.3s both;
+        }
+
+        .content-card h2 {
+            font-size: 1.25rem;
+            margin-bottom: 1.5rem;
+            color: var(--text-main);
+        }
+
+        /* Custom Bullet List for Recommendations */
+        .recommendation-list li {
+            position: relative;
+            padding-left: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--text-main);
+            font-size: 1rem;
+        }
+
+        .recommendation-list li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0.5rem;
+            width: 8px;
+            height: 8px;
+            background-color: var(--primary-color);
+            border-radius: 50%;
+        }
+
+        .history-text {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 1024px) {
+            .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .dashboard-container { padding: 1.5rem 1rem; }
+            .metrics-grid { grid-template-columns: 1fr; }
+            .chart-card, .content-card { padding: 1.5rem; }
+            .canvas-container { height: 200px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header>
+        <div class="logo">
+            <img src="/Material/CliHealth Logo.png" alt="CliHealth Logo">
+            CliHealth
+        </div>
+        <nav class="nav-links">
+            <a href="/home" class="nav-link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                Home
+            </a>
+            <!-- Dashboard is active -->
+            <a href="/dashboard" class="nav-link active">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                Dashboard
+            </a>
+            <a href="/about" class="nav-link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                About
+            </a>
+            <a href="/profile" class="nav-link">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                Profile
+            </a>
+        </nav>
+        
+        <button class="btn btn-outline" onclick="logoutUser()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+            Logout
+        </button>
+    </header>
+
+    <!-- Main Dashboard Content -->
+    <main class="dashboard-container">
+        
+        <!-- Header -->
+        <div class="dashboard-header">
+            <h1>Your Health Dashboard</h1>
+            <p>Track your personalized health risk based on real-time climate data</p>
+        </div>
+
+        <!-- Top Metrics Grid -->
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <span class="metric-title">Temperature</span>
+                <div class="metric-value" id="metricTemp">--</div>
+            </div>
+            <div class="metric-card">
+                <span class="metric-title">Air Quality Index</span>
+                <div class="metric-value" id="metricAqi">--</div>
+            </div>
+            <div class="metric-card">
+                <span class="metric-title">Humidity</span>
+                <div class="metric-value" id="metricHumidity">--</div>
+            </div>
+            <div class="metric-card">
+                <span class="metric-title">Health Risk</span>
+                <div class="metric-value" id="metricRisk">Loading...</div>
+                <span class="metric-subtitle" id="metricRiskDesc"></span>
+            </div>
+        </div>
+
+        <!-- Charts Container -->
+        <div class="charts-container">
+            <!-- AQI Chart -->
+            <div class="chart-card">
+                <h2>Air Quality Index</h2>
+                <div class="canvas-container">
+                    <canvas id="aqiChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Temperature Chart -->
+            <div class="chart-card">
+                <h2>Temperature Trends</h2>
+                <div class="canvas-container">
+                    <canvas id="tempChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Precautions (Gemini-generated, on demand) -->
+        <div class="content-card">
+            <h2>Today's Preventive Recommendations</h2>
+            <div id="precautionsBanner" style="display:none; margin-bottom: 1rem; padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.85rem; font-weight: 500;"></div>
+            <p class="history-text" id="precautionsText">Precautions haven't been generated yet.</p>
+            <button class="btn btn-outline" id="precautionsBtn" type="button" style="margin-top: 1rem;">Generate Precautions</button>
+        </div>
+
+        <!-- Risk History -->
+        <div class="content-card">
+            <h2>Risk History (Past 7 Days)</h2>
+            <div id="historySummary" style="display:none; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap;"></div>
+            <p class="history-text" id="historyText">No history available yet. Check back after using the app!</p>
+            <div id="historyList" style="margin-top: 0.5rem;"></div>
+        </div>
+
+    </main>
+
+    <script>
+        // Logout Functionality
+        window.logoutUser = function() {
+            localStorage.removeItem('isLoggedIn');
+            window.location.replace('/');
+        };
+
+        // Header Shadow on Scroll
+        window.addEventListener('scroll', () => {
+            const header = document.querySelector('header');
+            header.style.boxShadow = window.scrollY > 10 ? '0 4px 6px -1px rgba(0, 0, 0, 0.05)' : 'none';
+        });
+
+        // Initialize Chart.js Graphs once real (or fallback) data is ready
+        document.addEventListener("DOMContentLoaded", async () => {
+
+            function describeRisk(prediction) {
+                const map = {
+                    'No Significant Risk': "You're in the clear today",
+                    'Fatigue / Mild Discomfort': 'Mild risk — pace yourself today',
+                    'Asthma Attack': 'High risk — avoid outdoor exertion',
+                    'Respiratory Distress': 'High risk — limit outdoor exposure'
+                };
+                return map[prediction] || '';
+            }
+
+            function riskColor(prediction) {
+                const map = {
+                    'No Significant Risk': { bg: '#e0f2e9', text: '#1f5439' },
+                    'Fatigue / Mild Discomfort': { bg: '#fef9c3', text: '#92400e' },
+                    'Asthma Attack': { bg: '#fee2e2', text: '#b91c1c' },
+                    'Respiratory Distress': { bg: '#fecaca', text: '#991b1b' }
+                };
+                return map[prediction] || { bg: '#f3f4f6', text: '#374151' };
+            }
+
+            function dateLabel(iso) {
+                const d = new Date(iso.replace(' ', 'T') + 'Z');
+                const datePart = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+                const timePart = d.toLocaleTimeString(undefined, { hour: 'numeric', hour12: true });
+                return `${datePart}, ${timePart}`;
+            }
+            
+            // Common Chart Options for clean, professional look
+            const commonOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            usePointStyle: true,
+                            boxWidth: 8,
+                            font: { family: "'Inter', sans-serif", size: 12 }
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: '#111827',
+                        padding: 12,
+                        cornerRadius: 8,
+                        titleFont: { family: "'Inter', sans-serif", size: 13 },
+                        bodyFont: { family: "'Inter', sans-serif", size: 13 }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: '#e5e7eb', drawBorder: false },
+                        ticks: {
+                            font: { family: "'Inter', sans-serif" },
+                            color: '#6b7280',
+                            maxTicksLimit: 8,
+                            autoSkip: true
+                        }
+                    },
+                    y: {
+                        grace: '15%',
+                        grid: { color: '#e5e7eb', drawBorder: false },
+                        ticks: { font: { family: "'Inter', sans-serif" }, color: '#6b7280' }
+                    }
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'index',
+                },
+                elements: {
+                    line: { tension: 0.4 }, // Smooth curves
+                    point: { radius: 4, hoverRadius: 6 }
+                }
+            };
+
+            // Demo fallback — used until a real OpenWeather key is configured
+            // on the backend, or if the user has no history yet.
+            const fallbackLabels = ['9 AM', '10 AM', '11 AM', '12 PM', '1 PM', '2 PM', '3 PM', '4 PM'];
+            const fallbackAqi = [58, 62, 65, 72, 85, 80, 68, 62];
+            const fallbackTemp = [22, 23, 24, 26, 27, 28, 26, 25];
+
+            let aqiLabels = fallbackLabels, aqiData = fallbackAqi;
+            let tempLabels = fallbackLabels, tempData = fallbackTemp;
+
+            const userId = localStorage.getItem('user_id');
+
+            let liveSnapshot = { prediction: null, temperature: null, humidity: null, aqi: null };
+
+            try {
+                // 1. Today's live snapshot for the metric cards
+                const liveRes = await fetch(`/auto_predict?user_id=${encodeURIComponent(userId)}`);
+                const live = await liveRes.json();
+
+                if (liveRes.ok && !live.error) {
+                    document.getElementById('metricTemp').textContent = `${Math.round(live.temperature)}°C`;
+                    document.getElementById('metricAqi').textContent = Math.round(live.aqi);
+                    document.getElementById('metricHumidity').textContent = `${Math.round(live.humidity)}%`;
+                    document.getElementById('metricRisk').textContent = live.prediction;
+                    document.getElementById('metricRiskDesc').textContent = describeRisk(live.prediction);
+                    liveSnapshot = {
+                        prediction: live.prediction,
+                        temperature: live.temperature,
+                        humidity: live.humidity,
+                        aqi: live.aqi
+                    };
+                } else {
+                    console.warn('Live weather data unavailable:', live.error);
+                    document.getElementById('metricTemp').textContent = 'N/A';
+                    document.getElementById('metricAqi').textContent = 'N/A';
+                    document.getElementById('metricHumidity').textContent = 'N/A';
+                    document.getElementById('metricRisk').textContent = 'Unavailable';
+                    document.getElementById('metricRiskDesc').textContent = 'Live weather data isn\'t available right now';
+                    document.getElementById('historyText').textContent =
+                        'Live weather data isn\'t configured yet — showing sample trends below.';
+                }
+
+                // 2. Past 7 days for the charts
+                const historyRes = await fetch('/history/7days', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId })
+                });
+                const history = await historyRes.json();
+
+                if (historyRes.ok && Array.isArray(history) && history.length > 0) {
+                    aqiLabels = history.map(row => dateLabel(row.created_at));
+                    aqiData = history.map(row => row.aqi);
+                    tempLabels = aqiLabels;
+                    tempData = history.map(row => row.temperature);
+
+                    // Summary badges — count of each risk level over the window
+                    const counts = {};
+                    history.forEach(row => { counts[row.prediction] = (counts[row.prediction] || 0) + 1; });
+
+                    const summaryEl = document.getElementById('historySummary');
+                    summaryEl.style.display = 'flex';
+                    summaryEl.innerHTML = Object.entries(counts).map(([pred, count]) => {
+                        const c = riskColor(pred);
+                        return `<span style="background:${c.bg}; color:${c.text}; padding: 0.4rem 0.9rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600;">${count}× ${pred}</span>`;
+                    }).join('');
+
+                    // Recent readings list — newest first, capped at 8
+                    const recent = history.slice(-8).reverse();
+                    const listEl = document.getElementById('historyList');
+                    listEl.innerHTML = recent.map(row => {
+                        const c = riskColor(row.prediction);
+                        return `
+                            <div style="display:flex; align-items:center; justify-content:space-between; padding: 0.75rem 0; border-bottom: 1px solid var(--border-color); font-size: 0.9rem;">
+                                <span style="color: var(--text-muted);">${dateLabel(row.created_at)}</span>
+                                <span style="background:${c.bg}; color:${c.text}; padding: 0.25rem 0.7rem; border-radius: 999px; font-weight: 600; font-size: 0.8rem;">${row.prediction}</span>
+                                <span style="color: var(--text-muted);">${Math.round(row.temperature)}°C · AQI ${Math.round(row.aqi)}</span>
+                            </div>`;
+                    }).join('');
+
+                    document.getElementById('historyText').style.display = 'none';
+                }
+            } catch (err) {
+                console.warn('Dashboard live data fetch failed, showing sample trends:', err);
+            }
+
+            // 1. Air Quality Index (AQI) Chart
+            const ctxAqi = document.getElementById('aqiChart').getContext('2d');
+            new Chart(ctxAqi, {
+                type: 'line',
+                data: {
+                    labels: aqiLabels,
+                    datasets: [{
+                        label: 'AQI',
+                        data: aqiData,
+                        borderColor: '#6b7280', // Gray matching the screenshot
+                        backgroundColor: 'rgba(107, 114, 128, 0.1)',
+                        borderWidth: 2,
+                        fill: true
+                    }]
+                },
+                options: commonOptions
+            });
+
+            // 2. Temperature Trends Chart
+            const ctxTemp = document.getElementById('tempChart').getContext('2d');
+            new Chart(ctxTemp, {
+                type: 'line',
+                data: {
+                    labels: tempLabels,
+                    datasets: [{
+                        label: 'Temperature (°C)',
+                        data: tempData,
+                        borderColor: '#6b7280', // Gray matching the screenshot
+                        backgroundColor: 'rgba(107, 114, 128, 0.1)',
+                        borderWidth: 2,
+                        fill: true
+                    }]
+                },
+                options: commonOptions
+            });
+
+            // -----------------------------
+            // Precautions (Gemini, on demand via button only)
+            // -----------------------------
+            const precautionsBtn = document.getElementById('precautionsBtn');
+            const precautionsText = document.getElementById('precautionsText');
+            const precautionsBanner = document.getElementById('precautionsBanner');
+            const NO_PRECAUTIONS_NEEDED = 'NONE_NEEDED';
+
+            function showBanner(message, color) {
+                precautionsBanner.textContent = message;
+                precautionsBanner.style.color = color;
+                precautionsBanner.style.backgroundColor = color === '#dc2626' ? '#fef2f2' : '#f3f4f6';
+                precautionsBanner.style.display = 'block';
+            }
+
+            function hideBanner() {
+                precautionsBanner.style.display = 'none';
+            }
+
+            function renderPrecautionText(text) {
+                if (text && text.trim() === NO_PRECAUTIONS_NEEDED) {
+                    precautionsText.textContent = "Conditions look fine right now — no specific precautions needed today.";
+                } else {
+                    precautionsText.textContent = text;
+                }
+            }
+
+            async function refreshPrecautionStatus() {
+                if (!liveSnapshot.prediction) {
+                    precautionsText.textContent = 'Precautions need current weather data — check back once live data is available.';
+                    precautionsBtn.disabled = true;
+                    return;
+                }
+
+                const params = new URLSearchParams({
+                    user_id: userId,
+                    temperature: liveSnapshot.temperature,
+                    aqi: liveSnapshot.aqi,
+                    prediction: liveSnapshot.prediction
+                });
+
+                try {
+                    const res = await fetch(`/precautions/check?${params.toString()}`);
+                    const data = await res.json();
+                    hideBanner();
+
+                    if (data.status === 'none') {
+                        precautionsText.textContent = "Precautions haven't been generated yet. Click below to generate them.";
+                        precautionsBtn.textContent = 'Generate Precautions';
+                    } else if (data.status === 'expired') {
+                        precautionsText.textContent = `Precautions were last generated ${data.age_hours}h ago, too old to show. Click below to generate current ones.`;
+                        precautionsBtn.textContent = 'Generate Precautions';
+                    } else {
+                        renderPrecautionText(data.text);
+                        precautionsBtn.textContent = 'Refresh Precautions';
+                        if (data.status === 'drastic_change') {
+                            showBanner('Weather/AQI has changed significantly since these were generated — refresh recommended.', '#dc2626');
+                        } else if (data.status === 'stale_recommend_refresh') {
+                            showBanner(`Generated ${data.age_hours}h ago — may be outdated.`, '#6b7280');
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Precaution status check failed:', err);
+                }
+            }
+
+            precautionsBtn.addEventListener('click', async () => {
+                if (!liveSnapshot.prediction) return;
+                precautionsBtn.disabled = true;
+                const originalLabel = precautionsBtn.textContent;
+                precautionsBtn.textContent = 'Generating...';
+
+                try {
+                    const res = await fetch('/precautions/generate', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            user_id: userId,
+                            prediction: liveSnapshot.prediction,
+                            temperature: liveSnapshot.temperature,
+                            humidity: liveSnapshot.humidity,
+                            aqi: liveSnapshot.aqi
+                        })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || 'Could not generate precautions');
+
+                    renderPrecautionText(data.text);
+                    precautionsBtn.textContent = 'Refresh Precautions';
+                    hideBanner();
+                } catch (err) {
+                    console.error('Precaution generation failed:', err);
+                    precautionsText.textContent = "Couldn't generate precautions right now. Try again shortly.";
+                    precautionsBtn.textContent = originalLabel;
+                } finally {
+                    precautionsBtn.disabled = false;
+                }
+            });
+
+            refreshPrecautionStatus();
+        });
+    </script>
+</body>
+</html>

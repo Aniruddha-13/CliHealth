@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - CliHealth</title>
+    
+    <!-- Professional Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Redirect straight to the app if already logged in -->
+    <script>
+        if (localStorage.getItem('isLoggedIn') === 'true') {
+            window.location.replace('/home');
+        }
+    </script>
+
+    <style>
+        /* CSS Variables */
+        :root {
+            --primary-color: #2b704d;
+            --primary-hover: #1f5439;
+            --bg-color: #f9fafb;
+            --surface-color: #ffffff;
+            --text-main: #111827;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+            --input-bg: #ffffff;
+            --toggle-bg: #f3f4f6;
+            --error-color: #dc2626;
+            --error-bg: #fef2f2;
+            --font-family: 'Inter', sans-serif;
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+
+        /* Animation */
+        @keyframes fadeInScale {
+            0% {
+                opacity: 0;
+                transform: scale(0.95) translateY(10px);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        /* Login Container */
+        .login-wrapper {
+            width: 100%;
+            max-width: 440px;
+            padding: 1.5rem;
+            animation: fadeInScale 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .login-card {
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 2.5rem 2rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+            text-align: center;
+        }
+
+        /* Icon & Header */
+        .icon-container {
+            width: 56px;
+            height: 56px;
+            background-color: var(--primary-color);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            color: white;
+            box-shadow: 0 4px 10px rgba(43, 112, 77, 0.2);
+        }
+
+        .icon-container svg {
+            width: 28px;
+            height: 28px;
+        }
+
+        .login-card h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--text-main);
+            letter-spacing: -0.02em;
+        }
+
+        .login-card p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 2rem;
+        }
+
+        /* Toggle Switch (Sign In / Sign Up) */
+        .auth-toggle {
+            display: flex;
+            background-color: var(--toggle-bg);
+            border-radius: 8px;
+            padding: 4px;
+            margin-bottom: 2rem;
+        }
+
+        .toggle-btn {
+            flex: 1;
+            padding: 0.6rem;
+            border: none;
+            background: transparent;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .toggle-btn.active {
+            background-color: var(--surface-color);
+            color: var(--text-main);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        /* Form Elements */
+        .form-group {
+            text-align: left;
+            margin-bottom: 1.25rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: var(--text-main);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-family: var(--font-family);
+            background-color: var(--input-bg);
+            transition: var(--transition);
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(43, 112, 77, 0.1);
+        }
+
+        .form-control::placeholder {
+            color: #9ca3af;
+        }
+
+        .field-hint {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.4rem;
+        }
+
+        /* Inline error banner */
+        .form-error {
+            display: none;
+            text-align: left;
+            background-color: var(--error-bg);
+            color: var(--error-color);
+            border: 1px solid rgba(220, 38, 38, 0.2);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 1.25rem;
+        }
+
+        /* Button */
+        .submit-btn {
+            width: 100%;
+            padding: 0.75rem;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-top: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .submit-btn:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(43, 112, 77, 0.2);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.75;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            display: none;
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .login-card {
+                padding: 2rem 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-wrapper">
+        <div class="login-card">
+            <div class="icon-container">
+                <!-- Heart Icon -->
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                </svg>
+            </div>
+            
+            <h1>Welcome to CliHealth</h1>
+            <p id="authSubtitle">Sign in to continue</p>
+
+            <div class="auth-toggle">
+                <button class="toggle-btn active" id="btnSignIn" type="button">Sign In</button>
+                <button class="toggle-btn" id="btnSignUp" type="button">Sign Up</button>
+            </div>
+
+            <div class="form-error" id="formError"></div>
+
+            <form id="authForm" novalidate>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" class="form-control" placeholder="you@example.com" required autocomplete="email">
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" class="form-control" placeholder="••••••••" required autocomplete="current-password">
+                    <div class="field-hint" id="passwordHint" style="display: none;">Must be at least 6 characters.</div>
+                </div>
+
+                <button type="submit" class="submit-btn" id="submitBtn">
+                    <span id="submitLabel">Sign In</span>
+                    <div class="spinner" id="loadingSpinner"></div>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const btnSignIn = document.getElementById('btnSignIn');
+            const btnSignUp = document.getElementById('btnSignUp');
+            const authSubtitle = document.getElementById('authSubtitle');
+            const submitLabel = document.getElementById('submitLabel');
+            const passwordHint = document.getElementById('passwordHint');
+            const passwordInput = document.getElementById('password');
+            const emailInput = document.getElementById('email');
+            const form = document.getElementById('authForm');
+            const submitBtn = document.getElementById('submitBtn');
+            const spinner = document.getElementById('loadingSpinner');
+            const formError = document.getElementById('formError');
+
+            let mode = 'signin'; // 'signin' | 'signup'
+
+            function setMode(newMode) {
+                mode = newMode;
+                const isSignIn = mode === 'signin';
+
+                btnSignIn.classList.toggle('active', isSignIn);
+                btnSignUp.classList.toggle('active', !isSignIn);
+
+                authSubtitle.textContent = isSignIn ? 'Sign in to continue' : 'Create an account to get started';
+                submitLabel.textContent = isSignIn ? 'Sign In' : 'Create Account';
+                passwordInput.autocomplete = isSignIn ? 'current-password' : 'new-password';
+                passwordHint.style.display = isSignIn ? 'none' : 'block';
+
+                hideError();
+            }
+
+            function showError(message) {
+                formError.textContent = message;
+                formError.style.display = 'block';
+            }
+
+            function hideError() {
+                formError.style.display = 'none';
+            }
+
+            function setLoading(isLoading) {
+                submitBtn.disabled = isLoading;
+                spinner.style.display = isLoading ? 'inline-block' : 'none';
+                submitLabel.style.display = isLoading ? 'none' : 'inline';
+            }
+
+            btnSignIn.addEventListener('click', () => setMode('signin'));
+            btnSignUp.addEventListener('click', () => setMode('signup'));
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                hideError();
+
+                const email = emailInput.value.trim();
+                const password = passwordInput.value;
+
+                if (!email || !password) {
+                    showError('Please enter both email and password.');
+                    return;
+                }
+
+                if (mode === 'signup' && password.length < 6) {
+                    showError('Password must be at least 6 characters.');
+                    return;
+                }
+
+                setLoading(true);
+
+                const endpoint = mode === 'signin' ? '/login' : '/register';
+
+                try {
+                    const response = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email, password })
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(data.error || 'Something went wrong. Please try again.');
+                    }
+
+                    // Persist session info
+                    localStorage.setItem('isLoggedIn', 'true');
+                    localStorage.setItem('user_id', data.user_id);
+                    localStorage.setItem('user_name', data.name || '');
+
+                    // New accounts always need to complete the survey.
+                    // Existing accounts skip straight to the dashboard home
+                    // if they've already completed their profile.
+                    if (mode === 'signup' || !data.profile_complete) {
+                        window.location.href = '/survey-step1';
+                    } else {
+                        window.location.href = '/home';
+                    }
+                } catch (error) {
+                    console.error('Auth error:', error);
+                    showError(error.message || 'Server error. Please try again in a moment.');
+                    setLoading(false);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

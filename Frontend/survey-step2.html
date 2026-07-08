@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Step 2: Health Information - CliHealth</title>
+
+    <!-- Guard: only logged-in users can access the survey -->
+    <script>
+        if (localStorage.getItem('isLoggedIn') !== 'true') {
+            window.location.replace('/login');
+        }
+    </script>
+
+    <!-- Professional Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* CSS Variables */
+        :root {
+            --primary-color: #2b704d;
+            --primary-hover: #1f5439;
+            --primary-light: #e0f2e9;
+            --bg-color: #f9fafb;
+            --surface-color: #ffffff;
+            --text-main: #111827;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+            --input-bg: #f3f4f6;
+            --error-color: #dc2626; /* Professional Red for errors */
+            --font-family: 'Inter', sans-serif;
+            --transition: all 0.3s ease;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh; padding: 3rem 1rem; line-height: 1.5;
+        }
+
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .survey-header { text-align: center; width: 100%; max-width: 600px; margin-bottom: 2rem; animation: slideUpFade 0.6s ease-out; }
+        .survey-header h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.25rem; letter-spacing: -0.02em; }
+        .survey-header p { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem; }
+
+        .progress-container { width: 100%; height: 8px; background-color: #e5e7eb; border-radius: 999px; overflow: hidden; }
+        .progress-bar { height: 100%; background-color: var(--primary-color); width: 66.66%; border-radius: 999px; transition: width 1s ease-in-out; }
+
+        .survey-card {
+            background-color: var(--surface-color); border: 1px solid var(--border-color);
+            border-radius: 16px; width: 100%; max-width: 600px; padding: 2.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.02); animation: slideUpFade 0.6s ease-out 0.1s both;
+        }
+        .survey-card h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-color); }
+
+        .form-group { margin-bottom: 2rem; }
+        .form-group label.section-label { display: block; font-size: 1rem; font-weight: 600; margin-bottom: 1rem; color: var(--text-main); }
+
+        .choice-grid { display: grid; gap: 1rem; }
+        .choice-grid-2 { grid-template-columns: repeat(2, 1fr); }
+        
+        .choice-card { position: relative; display: block; cursor: pointer; }
+        
+        /* Hide native inputs cleanly for custom JS handling */
+        .choice-card input { position: absolute; opacity: 0; width: 1px; height: 1px; clip: rect(0,0,0,0); }
+
+        .choice-content {
+            display: flex; align-items: center; justify-content: center; padding: 1rem;
+            border: 1px solid var(--border-color); border-radius: 8px; background-color: var(--surface-color);
+            font-size: 0.95rem; font-weight: 500; color: var(--text-muted); transition: var(--transition); text-align: center;
+        }
+        .choice-card:hover .choice-content { border-color: #d1d5db; background-color: var(--input-bg); }
+        .choice-card input:checked + .choice-content { border-color: var(--primary-color); background-color: var(--primary-light); color: var(--primary-color); box-shadow: 0 0 0 1px var(--primary-color); }
+
+        /* Validation Error Styling */
+        .error-message { color: var(--error-color); font-size: 0.85rem; font-weight: 500; margin-top: 0.5rem; display: none; }
+        .has-error .choice-content { border-color: var(--error-color); background-color: #fef2f2; }
+
+        .btn-container { display: flex; justify-content: space-between; align-items: center; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color); }
+        .btn { border-radius: 8px; padding: 0.85rem 2rem; font-size: 1rem; font-weight: 600; cursor: pointer; transition: var(--transition); display: flex; align-items: center; gap: 0.5rem; text-decoration: none; }
+        .btn-outline { background-color: transparent; color: var(--text-main); border: 1px solid var(--border-color); }
+        .btn-outline:hover { background-color: var(--input-bg); }
+        .btn-primary { background-color: var(--primary-color); color: white; border: none; }
+        .btn-primary:hover { background-color: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(43, 112, 77, 0.2); }
+
+        @media (max-width: 640px) {
+            .survey-card { padding: 1.5rem; }
+            .choice-grid-2 { grid-template-columns: 1fr; }
+            .btn-container { flex-direction: column-reverse; gap: 1rem; }
+            .btn { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="survey-header">
+        <h1>Complete Your Profile</h1>
+        <p>Step 2 of 3</p>
+        <div class="progress-container">
+            <div class="progress-bar"></div>
+        </div>
+    </div>
+
+    <div class="survey-card">
+        <h2>Health Information</h2>
+        
+        <form id="step2Form" novalidate>
+            
+            <div class="form-group" id="smokeGroup">
+                <label class="section-label">Do you smoke?</label>
+                <div class="choice-grid choice-grid-2">
+                    <label class="choice-card">
+                        <input type="radio" name="smoke" value="yes">
+                        <div class="choice-content">Yes</div>
+                    </label>
+                    <label class="choice-card">
+                        <input type="radio" name="smoke" value="no">
+                        <div class="choice-content">No</div>
+                    </label>
+                </div>
+                <div class="error-message" id="smokeError">Please let us know if you smoke.</div>
+            </div>
+
+            <div class="form-group" id="conditionGroup">
+                <label class="section-label">Existing Health Conditions</label>
+                <div class="choice-grid choice-grid-2">
+                    <label class="choice-card">
+                        <input type="checkbox" name="condition" value="asthma" class="condition-cb">
+                        <div class="choice-content">Asthma</div>
+                    </label>
+                    <label class="choice-card">
+                        <input type="checkbox" name="condition" value="allergy" class="condition-cb">
+                        <div class="choice-content">Allergy</div>
+                    </label>
+                    <label class="choice-card">
+                        <input type="checkbox" name="condition" value="heart_disease" class="condition-cb">
+                        <div class="choice-content">Heart Disease</div>
+                    </label>
+                    <label class="choice-card">
+                        <input type="checkbox" name="condition" value="none" id="conditionNone">
+                        <div class="choice-content">None</div>
+                    </label>
+                </div>
+                <div class="error-message" id="conditionError">Please select at least one condition or choose "None".</div>
+            </div>
+
+            <div class="btn-container">
+                <button type="button" class="btn btn-outline" onclick="window.location.href='/survey-step1'">
+                    Back
+                </button>
+                
+                <button type="submit" class="btn btn-primary">
+                    Next
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                        <polyline points="12 5 19 12 12 19"></polyline>
+                    </svg>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const conditionCheckboxes = document.querySelectorAll('.condition-cb');
+            const noneCheckbox = document.getElementById('conditionNone');
+            const allConditionInputs = document.querySelectorAll('input[name="condition"]');
+
+            // --- Smart Checkbox Logic ---
+            conditionCheckboxes.forEach(cb => {
+                cb.addEventListener('change', () => {
+                    if (cb.checked) noneCheckbox.checked = false;
+                });
+            });
+
+            noneCheckbox.addEventListener('change', () => {
+                if (noneCheckbox.checked) {
+                    conditionCheckboxes.forEach(cb => cb.checked = false);
+                }
+            });
+
+            // --- Clear Validation Errors on Interaction ---
+            document.querySelectorAll('input[name="smoke"]').forEach(input => {
+                input.addEventListener('change', () => {
+                    document.getElementById('smokeGroup').classList.remove('has-error');
+                    document.getElementById('smokeError').style.display = 'none';
+                });
+            });
+
+            allConditionInputs.forEach(input => {
+                input.addEventListener('change', () => {
+                    document.getElementById('conditionGroup').classList.remove('has-error');
+                    document.getElementById('conditionError').style.display = 'none';
+                });
+            });
+
+            // --- Form Submission Validation ---
+            const form = document.getElementById('step2Form');
+            form.addEventListener('submit', (e) => {
+                e.preventDefault(); 
+                let isValid = true;
+
+                // 1. Validate Smoke Selection
+                const smokeSelected = document.querySelector('input[name="smoke"]:checked');
+                if (!smokeSelected) {
+                    document.getElementById('smokeGroup').classList.add('has-error');
+                    document.getElementById('smokeError').style.display = 'block';
+                    isValid = false;
+                }
+
+                // 2. Validate Health Conditions
+                const isConditionChecked = Array.from(allConditionInputs).some(cb => cb.checked);
+                if (!isConditionChecked) {
+                    document.getElementById('conditionGroup').classList.add('has-error');
+                    document.getElementById('conditionError').style.display = 'block';
+                    isValid = false;
+                }
+
+                // If completely valid, stash the data and proceed
+                if (isValid) {
+                    const btn = form.querySelector('.btn-primary');
+                    btn.innerHTML = 'Saving...';
+                    btn.style.opacity = '0.8';
+
+                    const draft = JSON.parse(sessionStorage.getItem('clihealth_survey_draft') || '{}');
+                    draft.smoking = smokeSelected.value;
+                    draft.conditions = Array.from(allConditionInputs)
+                        .filter(cb => cb.checked)
+                        .map(cb => cb.value)
+                        .join(',');
+                    sessionStorage.setItem('clihealth_survey_draft', JSON.stringify(draft));
+
+                    setTimeout(() => { window.location.href = '/survey-step3'; }, 400); 
+                }
+            });
+        });
+    </script>
+</body>
+</html>
